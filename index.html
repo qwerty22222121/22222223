@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Алгебра и геометрия 9 класс — тренажёр</title>
+<style>
+:root{
+--bg:#0b0b0e; --card:#15151a; --border:#26262e;
+--text:#e8e6ef; --muted:#9a94ad; --accent:#8b5cf6; --accent2:#a78bfa;
+--ok:#34d399; --bad:#f87171;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+background:#0b0b0e; color:#e8e6ef;
+font-family:'Segoe UI',system-ui,sans-serif;
+min-height:100vh; padding:32px 16px;
+overflow-x:hidden;
+}
+
+/* --- фоновые ауроры (мягкое «дышащее» свечение) --- */
+body::before{
+content:''; position:fixed; inset:-20%; z-index:0; pointer-events:none;
+background:
+radial-gradient(38% 30% at 20% 25%, rgba(139,92,246,.16), transparent 70%),
+radial-gradient(30% 28% at 78% 18%, rgba(56,189,248,.10), transparent 70%),
+radial-gradient(34% 30% at 62% 78%, rgba(167,139,250,.13), transparent 70%),
+radial-gradient(26% 24% at 12% 82%, rgba(52,211,153,.07), transparent 70%);
+filter:blur(40px);
+animation:aurora 26s ease-in-out infinite alternate;
+}
+@keyframes aurora{
+0% {transform:translate(0,0) rotate(0deg) scale(1)}
+50% {transform:translate(2%,-2%) rotate(2deg) scale(1.06)}
+100% {transform:translate(-2%,2%) rotate(-2deg) scale(1.02)}
+}
+
+/* --- тонкая сетка (к краям растворяется) --- */
+body::after{
+content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+background-image:
+linear-gradient(rgba(139,92,246,.04) 1px, transparent 1px),
+linear-gradient(90deg, rgba(139,92,246,.04) 1px, transparent 1px);
+background-size:56px 56px;
+mask-image:radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%);
+-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%);
+}
+
+/* --- canvas с частицами --- */
+#bgc{position:fixed; inset:0; z-index:0; pointer-events:none; background:transparent}
+
+/* --- формулы: три слоя глубины --- */
+#bgfx{position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; overflow:hidden}
+.bform{
+position:absolute; left:0;
+font-family:Georgia,'Times New Roman',serif;
+font-style:italic; white-space:nowrap; user-select:none;
+animation-name:glide; animation-timing-function:linear; animation-iteration-count:infinite;
+will-change:transform;
+}
+.bform span{display:inline-block}
+.bform.l1 span{
+color:rgba(139,92,246,.08); filter:blur(2px);
+text-shadow:0 0 30px rgba(139,92,246,.12);
+}
+.bform.l2 span{
+color:rgba(167,139,250,.14); filter:blur(0.5px);
+text-shadow:0 0 14px rgba(167,139,250,.20);
+}
+.bform.l3 span{
+color:rgba(196,181,253,.25);
+text-shadow:0 0 8px rgba(167,139,250,.4), 0 0 25px rgba(139,92,246,.2);
+}
+@keyframes glide{
+from{transform:translateX(-115vw)}
+to{transform:translateX(115vw)}
+}
+
+/* ===== остальной стиль ===== */
+.wrap{max-width:760px;margin:0 auto;position:relative;z-index:1}
+header{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+header svg{width:34px;height:34px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:1.5rem;font-weight:600;letter-spacing:.3px}
+h1 span{color:var(--accent2)}
+.sub{color:var(--muted);font-size:.9rem;margin-top:2px}
+.stats{color:var(--muted);font-size:.8rem;margin-top:6px}
+.stats b{color:var(--accent2);font-weight:600}
+
+.sec{
+margin:26px 0 12px;font-size:.75rem;font-weight:700;
+text-transform:uppercase;letter-spacing:2px;color:var(--accent2);
+display:flex;align-items:center;gap:10px;
+}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.topic{
+background:var(--card); border:1px solid var(--border); border-radius:14px;
+padding:18px 20px; margin-bottom:14px; cursor:pointer;
+display:flex; align-items:center; gap:16px;
+transition:border-color .2s, transform .15s;
+}
+.topic:hover{border-color:var(--accent); transform:translateY(-2px)}
+.topic .icon{flex:none;width:40px;height:40px;border-radius:10px;
+background:rgba(139,92,246,.12); display:flex;align-items:center;justify-content:center}
+.topic .icon svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.topic h2{font-size:1.05rem;font-weight:600}
+.topic p{color:var(--muted);font-size:.85rem;margin-top:3px}
+.topic .prog{margin-left:auto;font-size:.75rem;color:var(--accent2);white-space:nowrap}
+
+.topic.test{border-color:rgba(139,92,246,.45)}
+.topic.test .icon{background:rgba(139,92,246,.2)}
+.topic.locked{opacity:.55;cursor:not-allowed}
+.topic.locked:hover{border-color:var(--border);transform:none}
+
+.lesson{display:none;animation:fade .25s}
+.lesson.open{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.back{display:inline-flex;align-items:center;gap:8px;color:var(--accent2);
+background:none;border:none;cursor:pointer;font-size:.9rem;margin-bottom:20px;font-family:inherit}
+.back svg{width:18px;height:18px;stroke:var(--accent2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:20px}
+.card h2{font-size:1.2rem;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.card h2 svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theory p{color:var(--text);line-height:1.65;font-size:.95rem;margin-bottom:10px}
+.theory .formula{background:rgba(139,92,246,.08);border-left:3px solid var(--accent);
+padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:1.02rem;letter-spacing:.5px}
+.theory .note{color:var(--muted);font-size:.87rem}
+
+.ex{border-top:1px solid var(--border);padding:18px 0}
+.ex:first-of-type{border-top:none}
+.ex .num{color:var(--accent2);font-size:.78rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.ex .q{font-size:1.05rem;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row input{
+flex:1;min-width:160px;background:#0e0e12;border:1px solid var(--border);border-radius:10px;
+padding:12px 14px;color:var(--text);font-size:1rem;font-family:inherit;outline:none;transition:border-color .2s}
+.row input:focus{border-color:var(--accent)}
+.row input.ok{border-color:var(--ok)}
+.row input.bad{border-color:var(--bad)}
+button.check{
+background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 22px;
+font-size:.92rem;font-weight:600;cursor:pointer;font-family:inherit;transition:filter .2s}
+button.check:hover{filter:brightness(1.15)}
+.fb{margin-top:12px;font-size:.9rem;line-height:1.55;border-radius:10px;padding:12px 14px;display:none}
+.fb.ok{display:block;background:rgba(52,211,153,.1);color:var(--ok)}
+.fb.bad{display:block;background:rgba(248,113,113,.08);color:var(--bad)}
+.fb b{display:block;margin-bottom:4px}
+
+.result{margin-top:22px;font-size:.95rem;color:var(--muted)}
+.result .bar{height:6px;border-radius:4px;background:var(--border);margin-top:8px;overflow:hidden}
+.result .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+
+/* ===== контрольная работа ===== */
+.verdict{font-size:2.2rem;font-weight:700;color:var(--accent2);margin:10px 0 4px}
+.verdict small{display:block;font-size:.9rem;font-weight:400;color:var(--muted);margin-top:4px}
+.resrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;
+border-top:1px solid var(--border);font-size:.9rem;line-height:1.5}
+.resrow:first-child{border-top:none}
+.resrow .mk{flex:none;font-weight:700}
+.mk.g-ok{color:var(--ok)}
+.mk.g-bad{color:var(--bad)}
+.resrow .why{color:var(--muted);font-size:.82rem;margin-top:4px}
+</style>
+</head>
+<body>
+
+<canvas id="bgc"></canvas>
+<div id="bgfx"></div>
+
+<div class="wrap">
+<header>
+<svg viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/></svg>
+<div>
+<h1>Алгебра и геометрия <span>9 класс</span></h1>
+<div class="sub">Теория + тренажёр: реши 5 примеров в каждой теме</div>
+<div class="stats">Заходов на сайт: <b id="visits">1</b> · Рекорд контрольной: <b id="best">—</b></div>
+</div>
+</header>
+
+<div id="menu"></div>
+
+<div id="lesson" class="lesson">
+<button class="back" onclick="showMenu()">
+<svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Все темы
+</button>
+<div class="card theory">
+<h2><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span id="l-title"></span></h2>
+<div id="l-theory"></div>
+</div>
+<div class="card" id="ex-card">
+<h2><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Практика</h2>
+<div id="l-exs"></div>
+<div class="result">Прогресс: <span id="score">0</span> из 5
+<div class="bar"><i id="bar"></i></div>
+</div>
+</div>
+</div>
+
+<div id="test" class="lesson">
+<button class="back" onclick="showMenu()">
+<svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Все темы
+</button>
+<div class="card">
+<h2><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z"/></svg><span>Контрольная работа</span></h2>
+<div class="theory">
+<p>10 заданий по 10 баллов, всего <b>100 баллов</b>. Отвечайте так же, как в тренажёре — формат ответа указан в каждом вопросе.</p>
+<p class="note">Оценки: 90+ баллов — «5», 70–89 — «4», 50–69 — «3», меньше 50 — «2».</p>
+</div>
+<div id="t-qs"></div>
+<div style="margin-top:18px">
+<button class="check" onclick="checkTest()">Сдать работу</button>
+</div>
+<div id="t-res"></div>
+</div>
+</div>
+</div>
+
+<script>
+/* --- детализированный фон --- */
+const BG_FORMULAS = [
+{t:'x = (−b ± √D) / 2a', s:'2.8rem', top:'4%', d:46, delay:-6, rot:-8, l:'l3'},
+{t:'D = b² − 4ac', s:'1.6rem', top:'12%', d:52, delay:-20, rot:6, l:'l1'},
+{t:'S = πr²', s:'3.2rem', top:'20%', d:38, delay:-14, rot:-5, l:'l3'},
+{t:'aₙ = a₁ + (n−1)d', s:'1.7rem', top:'27%', d:58, delay:-38, rot:7, l:'l1'},
+{t:'x² − 5x + 6 = 0', s:'2.2rem', top:'34%', d:48, delay:-2, rot:-9, l:'l2'},
+{t:'y = ax² + bx + c', s:'1.8rem', top:'42%', d:62, delay:-30, rot:5, l:'l1'},
+{t:'c² = a² + b²', s:'2.9rem', top:'50%', d:42, delay:-10, rot:8, l:'l3'},
+{t:'C = 2πr', s:'2.0rem', top:'57%', d:50, delay:-25, rot:-6, l:'l2'},
+{t:'x₁ + x₂ = −b', s:'2.3rem', top:'64%', d:46, delay:-18, rot:7, l:'l2'},
+{t:'S = d₁·d₂ / 2', s:'1.9rem', top:'71%', d:56, delay:-40, rot:-7, l:'l1'},
+{t:'a·b = x₁x₂ + y₁y₂', s:'1.6rem', top:'78%', d:60, delay:-8, rot:6, l:'l1'},
+{t:'√((x₂−x₁)² + (y₂−y₁)²)', s:'2.7rem', top:'85%', d:52, delay:-33, rot:-6, l:'l2'},
+{t:'bₙ = b₁ · qⁿ⁻¹', s:'2.2rem', top:'92%', d:54, delay:-22, rot:8, l:'l2'},
+{t:'(a+b)/2 · h', s:'1.7rem', top:'8%', d:66, delay:-45, rot:-5, l:'l1'},
+{t:'Σ = (n−2)·180°', s:'2.0rem', top:'38%', d:68, delay:-50, rot:5, l:'l1'},
+{t:'lim f(x)', s:'2.1rem', top:'68%', d:70, delay:-15, rot:-8, l:'l1'},
+{t:'e^{iπ} + 1 = 0', s:'2.5rem', top:'16%', d:64, delay:-28, rot:9, l:'l2'},
+{t:'(x−a)² + (y−b)² = r²', s:'1.9rem', top:'48%', d:72, delay:-35, rot:-9, l:'l1'}
+];
+(function(){
+const fx = document.getElementById('bgfx');
+if(fx){
+BG_FORMULAS.forEach(function(f){
+const el = document.createElement('div');
+el.className = 'bform ' + f.l;
+el.style.fontSize = f.s;
+el.style.top = f.top;
+el.style.animationDuration = f.d + 's';
+el.style.animationDelay = f.delay + 's';
+const s = document.createElement('span');
+s.textContent = f.t;
+s.style.transform = 'rotate(' + f.rot + 'deg)';
+el.appendChild(s);
+fx.appendChild(el);
+});
+}
+
+const cv = document.getElementById('bgc');
+if(!cv) return;
+const ctx = cv.getContext('2d');
+let W, H, dots = [], mouse = {x:-9999, y:-9999};
+
+function resize(){
+W = cv.width = window.innerWidth;
+H = cv.height = window.innerHeight;
+const n = Math.min(100, Math.round(W * H / 15000));
+dots = Array.from({length:n}, () => ({
+x: Math.random()*W, y: Math.random()*H,
+vx:(Math.random()-.5)*.35, vy:(Math.random()-.5)*.35,
+r: Math.random()*1.6 + .6
+}));
+}
+resize();
+window.addEventListener('resize', resize);
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+function tick(){
+ctx.clearRect(0,0,W,H);
+for(let i=0;i<dots.length;i++){
+const a = dots[i];
+for(let j=i+1;j<dots.length;j++){
+const b = dots[j];
+const dx = a.x-b.x, dy = a.y-b.y;
+const d2 = dx*dx + dy*dy;
+if(d2 < 150*150){
+const alpha = (1 - Math.sqrt(d2)/150) * .12;
+ctx.strokeStyle = 'rgba(139,92,246,' + alpha + ')';
+ctx.lineWidth = 1;
+ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+}
+}
+const mdx = a.x-mouse.x, mdy = a.y-mouse.y;
+const md2 = mdx*mdx + mdy*mdy;
+if(md2 < 140*140){
+const alpha = (1 - Math.sqrt(md2)/140) * .35;
+ctx.strokeStyle = 'rgba(167,139,250,' + alpha + ')';
+ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(mouse.x,mouse.y); ctx.stroke();
+}
+a.x += a.vx; a.y += a.vy;
+if(a.x < 0 || a.x > W) a.vx *= -1;
+if(a.y < 0 || a.y > H) a.vy *= -1;
+ctx.fillStyle = 'rgba(167,139,250,.35)';
+ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI*2); ctx.fill();
+}
+requestAnimationFrame(tick);
+}
+tick();
+})();
+/* ================================= */
+
+const ICONS = {
+quad:'<svg viewBox="0 0 24 24"><path d="M3 20c4-16 10-16 14-6"/><circle cx="19" cy="17" r="2.5"/></svg>',
+inequ:'<svg viewBox="0 0 24 24"><path d="M5 7h14M5 17h14M7 7l10 10"/></svg>',
+syst:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><circle cx="12" cy="16" r="4"/></svg>',
+prog:'<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><path d="M7.5 16.5l3-3 3 3 3-3"/></svg>',
+func:'<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M4 19c4 0 5-14 9-14s5 8 7 8"/></svg>',
+tri:'<svg viewBox="0 0 24 24"><path d="M12 4L3 20h18L12 4Z"/><path d="M12 4v16"/></svg>',
+circ:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.5"/><path d="M12 4v8"/></svg>',
+simi:'<svg viewBox="0 0 24 24"><path d="M3 20l6-14 6 14H3Z"/><path d="M12 12l4-8 5 12h-9"/></svg>',
+vec:'<svg viewBox="0 0 24 24"><path d="M4 20L18 6"/><path d="M13 6h5v5"/><circle cx="4" cy="20" r="1.5"/></svg>',
+poly:'<svg viewBox="0 0 24 24"><path d="M12 3l8 6-3 10H7L4 9l8-6Z"/></svg>'
+};
+
+const TOPICS = [
+{
+id:'quad', icon:'quad', sec:'Алгебра', name:'Квадратные уравнения',
+short:'Теорема Виета, дискриминант, корни',
+theory:`<p><b>Квадратное уравнение</b> — это уравнение вида ax² + bx + c = 0, где a ≠ 0.</p>
+<div class="formula">D = b² − 4ac,&nbsp;&nbsp; x₁,₂ = (−b ± √D) / 2a</div>
+<p>Если D &gt; 0 — два корня, D = 0 — один корень, D &lt; 0 — корней нет.</p>
+<div class="formula">x₁ + x₂ = −b,&nbsp;&nbsp; x₁ · x₂ = c&nbsp;&nbsp;(теорема Виета, при a = 1)</div>
+<p class="note">Совет: перед подстановкой проверяйте знаки — чаще всего ошибка именно в минусе перед b.</p>`,
+exs:[
+{q:'Решите: x² − 5x + 6 = 0. Запишите через запятую оба корня (меньший первым).', a:'2,3',
+why:'D = 25 − 24 = 1, x = (5 ± 1)/2. Корни 2 и 3. Проверка Виета: 2 + 3 = 5 ✓, 2·3 = 6 ✓'},
+{q:'Решите: x² + 2x − 15 = 0. Запишите оба корня через запятую (меньший первым).', a:'-5,3',
+why:'D = 4 + 60 = 64, √D = 8, x = (−2 ± 8)/2 → −5 и 3. Частая ошибка: потерять минус перед двойкой.'},
+{q:'Решите: 2x² − 7x + 3 = 0. Запишите оба корня через запятую (меньший первым).', a:'0.5,3',
+why:'D = 49 − 24 = 25, √D = 5, x = (7 ± 5)/4 → 0,5 и 3. Если забыли поделить на 2a — получились бы 12 и 2, это неверно.'},
+{q:'Сколько корней у уравнения x² + 4x + 5 = 0? Ответьте числом (0, 1 или 2).', a:'0',
+why:'D = 16 − 20 = −4 &lt; 0, значит действительных корней нет. Если у вас получилось 2 — проверьте знак дискриминанта.'},
+{q:'Один из корней уравнения x² − 8x + c = 0 равен 3. Найдите второй корень (по теореме Виета).', a:'5',
+why:'По Виету: x₁ + x₂ = 8, значит x₂ = 8 − 3 = 5. (Заодно c = 3·5 = 15.) Ошибка «13» обычно возникает, если перепутать сумму и произведение.'}
+]
+},
+{
+id:'inequ', icon:'inequ', name:'Неравенства',
+short:'Линейные и квадратные неравенства, интервалы',
+theory:`<p>При решении неравенства можно прибавлять и вычитать любые числа, но <b>при умножении или делении на отрицательное число знак неравенства переворачивается</b>.</p>
+<div class="formula">−2x &gt; 6&nbsp;&nbsp;→&nbsp;&nbsp;x &lt; −3</div>
+<p>Для квадратных неравенств: решаем соответствующее уравнение, находим корни и смотрим, на каких интервалах выражение нужного знака. Если D &lt; 0 и парабола ветвями вверх — выражение всегда положительно.</p>
+<p class="note">Ответ записывайте в виде промежутка, например «x&lt;−3» или «(-1;2)». Скобка круглая — строгий знак, квадратная — нестрогий.</p>`,
+exs:[
+{q:'Решите: 3x − 7 &gt; 5. Ответ запишите в виде «x>...» или «x<...».', a:'x>4',
+why:'3x &gt; 12, делим на положительное 3 — знак не меняется: x &gt; 4. Если получили x &lt; 4 — случайно перевернули знак, а это нужно только при делении на отрицательное число.'},
+{q:'Решите: −2x ≥ 10. Ответ запишите в виде «x>=...» или «x<=...».', a:'x<=-5',
+why:'Делим обе части на −2 — знак ≥ меняется на ≤: x ≤ −5. Проверка: x = −6 подходит (12 ≥ 10 ✓), а x = −4 — нет. Если вышло x ≥ −5, знак не перевернули.'},
+{q:'Решите: x² − 9 &gt; 0. Ответ запишите как промежуток, например «x<-3 or x>3».', a:'x<-3 or x>3',
+why:'Корни уравнения x² = 9: это −3 и 3. Парабола ветвями вверх, значит «больше нуля» — за пределами корней: x &lt; −3 или x &gt; 3. Ответ «−3 &lt; x &lt; 3» — типичная ошибка: он отвечает «меньше нуля».'},
+{q:'Решите: x² + 5x + 6 ≤ 0. Ответ запишите как промежуток, например «(-2;3)».', a:'[-3;-2]',
+why:'Корни трёхчлена: −3 и −2 (D = 25 − 24 = 1). Парабола ветвями вверх, «≤ 0» — между корнями. Так как знак нестрогий, корни включаются: [−3; −2].'},
+{q:'Решите: x² + 2x + 4 &gt; 0. Ответ запишите «all» — если верно для всех x, или «none» — если решений нет.', a:'all',
+why:'D = 4 − 16 = −12 &lt; 0, корней нет, ветви вверх — парабола целиком выше нуля. Значит неравенство верно при любом x. Ответ «none» означал бы, что квадрат всегда положителен лишь когда D &gt; 0 и корни есть.'}
+]
+},
+{
+id:'syst', icon:'syst', name:'Системы уравнений',
+short:'Метод подстановки и сложения',
+theory:`<p><b>Метод подстановки:</b> выражаем одну переменную из первого уравнения и подставляем во второе.</p>
+<div class="formula">x = y + 1, x + y = 5&nbsp;&nbsp;→&nbsp;&nbsp;(y + 1) + y = 5&nbsp;&nbsp;→&nbsp;&nbsp;y = 2, x = 3</div>
+<p><b>Метод сложения:</b> умножаем уравнения на нужные числа и складываем, чтобы одна переменная исчезла.</p>
+<p class="note">Ответ пары (x; y) записывайте как «x=...,y=...» — не перепутайте порядок!</p>`,
+exs:[
+{q:'Решите систему: x + y = 7 и x − y = 3. Ответ: «x=...,y=...».', a:'x=5,y=2',
+why:'Сложим уравнения: 2x = 10, x = 5, тогда y = 7 − 5 = 2. Если вышло x = 2, y = 5 — переменные перепутаны местами: во втором уравнении именно x − y = 3 даёт большее значение x.'},
+{q:'Решите систему: 2x + y = 8 и y = x + 2. Ответ: «x=...,y=...».', a:'x=2,y=4',
+why:'Подстановка: 2x + (x + 2) = 8 → 3x = 6 → x = 2, y = 4. Проверка: 2·2 + 4 = 8 ✓. Если y = 6, скорее всего, знак при подстановке исказился.'},
+{q:'Решите систему: 3x + 2y = 12 и 3x − 2y = 0. Ответ: «x=...,y=...».', a:'x=2,y=3',
+why:'Сложим: 6x = 12, x = 2. Вычтем: 4y = 12, y = 3. Проверка: 6 + 6 = 12 ✓ и 6 − 6 = 0 ✓. Если y = −3 — знак вычитания применили не к тому уравнению.'},
+{q:'Решите систему: x + 2y = 10 и 2x − y = 5. Ответ: «x=...,y=...».', a:'x=4,y=3',
+why:'Умножим второе на 2: 4x − 2y = 10. Сложим с первым: 5x = 20, x = 4, тогда y = (10 − 4)/2 = 3. Проверка: 4 + 6 = 10 ✓, 8 − 3 = 5 ✓.'},
+{q:'Сумма двух чисел равна 18, а их разность равна 4. Найдите большее число.', a:'11',
+why:'x + y = 18, x − y = 4. Складываем: 2x = 22, x = 11 (меньшее — 7). Если вышло 9 — это среднее, а не искомое число.'}
+]
+},
+{
+id:'prog', icon:'prog', name:'Прогрессии',
+short:'Арифметическая и геометрическая',
+theory:`<p><b>Арифметическая прогрессия:</b> каждый член больше предыдущего на d.</p>
+<div class="formula">aₙ = a₁ + (n − 1)·d,&nbsp;&nbsp; Sₙ = (a₁ + aₙ)·n / 2</div>
+<p><b>Геометрическая прогрессия:</b> каждый член больше предыдущего в q раз.</p>
+<div class="formula">bₙ = b₁ · q^(n−1),&nbsp;&nbsp; Sₙ = b₁(qⁿ − 1)/(q − 1)</div>
+<p class="note">Ключ к задачам — не путать номер члена n и сам член aₙ. Например, a₅ — это пятый член, а не a · 5.</p>`,
+exs:[
+{q:'Арифметическая прогрессия: a₁ = 3, d = 4. Найдите a₁₀.', a:'39',
+why:'a₁₀ = a₁ + 9d = 3 + 36 = 39. Ошибка «43» появляется, если подставить n вместо n − 1: 3 + 10·4 = 43 — неверно, шагов всего девять.'},
+{q:'Арифметическая прогрессия: 5, 9, 13, … Найдите сумму первых 12 членов.', a:'306',
+why:'d = 4, a₁₂ = 5 + 11·4 = 49, S₁₂ = (5 + 49)·12/2 = 324. Если вышло 306 — скорее всего, взяли a₁₁ вместо a₁₂.'},
+{q:'Геометрическая прогрессия: b₁ = 2, q = 3. Найдите b₅.', a:'162',
+why:'b₅ = 2·3⁴ = 2·81 = 162. Ошибка «54» — это b₄: забыли, что степень равна n − 1, а не n.'},
+{q:'Геометрическая прогрессия: 8, 4, 2, … Найдите b₆.', a:'0.25',
+why:'q = 4/8 = 0,5. b₆ = 8·(0,5)⁵ = 8/32 = 0,25. Если получилось 0,5 — это b₅.'},
+{q:'Найдите сумму всех натуральных чисел от 1 до 20 включительно.', a:'210',
+why:'Это арифметическая прогрессия с a₁ = 1, a₂₀ = 20: S = (1 + 20)·20/2 = 210. Ответ «190» получается, если забыть последнее слагаемое.'}
+]
+},
+{
+id:'func', icon:'func', name:'Квадратичная функция',
+short:'Парабола: вершина, нули, промежутки',
+theory:`<p><b>Квадратичная функция</b> y = ax² + bx + c задаёт параболу.</p>
+<div class="formula">x₀ = −b / 2a,&nbsp;&nbsp; y₀ = y(x₀)</div>
+<p>Если a &gt; 0 — ветви вверх (минимум в вершине), если a &lt; 0 — вниз (максимум).</p>
+<p>Нули функции — корни уравнения ax² + bx + c = 0; по ним видно, где график пересекает ось x.</p>
+<p class="note">Форму и положение параболы удобно проверять по трём точкам: вершине, нулям и точке пересечения с осью y (это просто c).</p>`,
+exs:[
+{q:'Найдите абсциссу вершины параболы y = x² − 6x + 5. Ответ запишите числом.', a:'3',
+why:'x₀ = −b/2a = 6/2 = 3. Ошибка «−3» — потерян минус в формуле. Вершина действительно в точке x = 3, y = −4.'},
+{q:'Для y = x² − 6x + 5 найдите ординату вершины (значение y в вершине).', a:'-4',
+why:'y₀ = 3² − 6·3 + 5 = 9 − 18 + 5 = −4. Если вышло 14 — подставили с обратным знаком часть слагаемых.'},
+{q:'Найдите меньший нуль функции y = x² − x − 12. Ответ запишите числом.', a:'-3',
+why:'D = 1 + 48 = 49, корни (1 ± 7)/2: это −3 и 4. Меньший — −3. Ответ «4» — больший корень, а спрашивали меньший.'},
+{q:'Куда направлены ветви параболы y = −2x² + 4x − 1? Ответьте словом «up» или «down».', a:'down',
+why:'Коэффициент a = −2 &lt; 0 — ветви вниз. Ошибка «up» возникает, если смотреть на b или c: важен только знак при x².'},
+{q:'При каких x функция y = x² − 4x + 3 принимает наименьшее значение? Ответ запишите числом.', a:'2',
+why:'x₀ = 4/2 = 2 — абсцисса вершины, там минимум, так как ветви вверх (a = 1 &gt; 0). Значение в ней: 4 − 8 + 3 = −1.'}
+]
+},
+{
+id:'tri', icon:'tri', sec:'Геометрия', name:'Треугольники и теорема Пифагора',
+short:'Гипотенуза, катеты, углы, площадь',
+theory:`<p><b>Теорема Пифагора:</b> в прямоугольном треугольнике квадрат гипотенузы равен сумме квадратов катетов.</p>
+<div class="formula">c² = a² + b²</div>
+<p><b>Сумма углов треугольника</b> равна 180°. В равнобедренном треугольнике углы при основании равны.</p>
+<div class="formula">S = (a · b) / 2&nbsp;&nbsp;(площадь прямоугольного треугольника — половина произведения катетов)</div>
+<p class="note">Совет: гипотенуза — всегда самая длинная сторона и всегда лежит против прямого угла. Если «гипотенуза» вышла короче катета — ищите ошибку.</p>`,
+exs:[
+{q:'Катеты прямоугольного треугольника равны 6 и 8. Найдите гипотенузу.', a:'10',
+why:'c² = 6² + 8² = 36 + 64 = 100, значит c = 10. Это классический «египетский» треугольник (3-4-5, увеличенный вдвое). Ошибка «14» — сложили катеты вместо возведения в квадрат.'},
+{q:'Гипотенуза равна 13, один катет равен 5. Найдите второй катет.', a:'12',
+why:'b² = 13² − 5² = 169 − 25 = 144, значит b = 12. Если вышло 8 — вычесть забыли, а сложили: 169 + 25 = 194 — это вообще не даёт целого корня.'},
+{q:'В равнобедренном треугольнике угол при основании равен 40°. Найдите угол при вершине (в градусах).', a:'100',
+why:'Углы при основании равны: 40° и 40°. Тогда угол при вершине = 180 − 40 − 40 = 100°. Если вышло 140 — вычли только один угол при основании.'},
+{q:'Найдите площадь прямоугольного треугольника с катетами 9 и 12.', a:'54',
+why:'S = (9 · 12)/2 = 54. Ошибка «108» — забыли поделить на 2. Проверка: половина прямоугольника 9 × 12.'},
+{q:'Прямоугольный участок имеет стороны 5 м и 12 м. Найдите длину диагонали участка (в метрах).', a:'13',
+why:'Диагональ — это гипотенуза: d² = 25 + 144 = 169, d = 13. Ещё один пифагоровый треугольник (5-12-13). Если вышло 17 — снова сложили вместо квадратов.'}
+]
+},
+{
+id:'circ', icon:'circ', name:'Окружность и круг',
+short:'Длина, площадь, вписанные углы, хорды',
+theory:`<p><b>Длина окружности</b> и <b>площадь круга</b> выражаются через радиус r (число π ≈ 3,14).</p>
+<div class="formula">C = 2πr,&nbsp;&nbsp; S = πr²</div>
+<p><b>Вписанный угол</b> равен половине центрального угла, который опирается на ту же дугу.</p>
+<div class="formula">β = α / 2</div>
+<p class="note">Вписанный угол, опирающийся на диаметр, всегда равен 90° — это прямое следствие правила «половины».</p>`,
+exs:[
+{q:'Найдите длину окружности при радиусе 5. Ответ округлите до десятых (π ≈ 3,14).', a:'31.4',
+why:'C = 2πr = 2 · 3,14 · 5 = 31,4. Ошибка «15,7» — забыли множитель 2 (это формула πr, а не 2πr). А «78,5» — это площадь, не длина.'},
+{q:'Найдите площадь круга при радиусе 3. Ответ округлите до десятых (π ≈ 3,14).', a:'28.3',
+why:'S = πr² = 3,14 · 9 = 28,26 ≈ 28,3. Частая ошибка: возвести в квадрат только часть — 3,14 · 3 = 9,42, это неверно.'},
+{q:'Вписанный угол опирается на дугу в 80°. Найдите этот угол (в градусах).', a:'40',
+why:'Вписанный угол равен половине дуги (или центрального угла): 80 / 2 = 40°. Ответ «80» — это как раз центральный угол, а не вписанный.'},
+{q:'Диаметр круга равен 10. Найдите площадь круга. Ответ округлите до десятых (π ≈ 3,14).', a:'78.5',
+why:'Радиус равен половине диаметра: r = 5. S = πr² = 3,14 · 25 = 78,5. Ошибка «314» получается, если в формулу подставить диаметр вместо радиуса: 3,14 · 10² — неверно.'},
+{q:'Хорда находится на расстоянии 3 от центра окружности радиуса 5. Найдите длину хорды.', a:'8',
+why:'Перпендикуляр из центра к хорде делит её пополам. Половина хорды: √(5² − 3²) = √16 = 4, значит хорда = 8. Ошибка «4» — посчитали только половину.'}
+]
+},
+{
+id:'simi', icon:'simi', name:'Подобие треугольников',
+short:'Коэффициент подобия, площади, средняя линия',
+theory:`<p>Треугольники <b>подобны</b>, если углы равны, а стороны одного пропорциональны сторонам другого с коэффициентом k.</p>
+<div class="formula">стороны: · k&nbsp;&nbsp;&nbsp;площади: · k²</div>
+<p><b>Средняя линия</b> треугольника соединяет середины двух сторон, параллельна третьей стороне и равна её половине.</p>
+<div class="formula">средняя линия = основание / 2</div>
+<p class="note">Главный источник ошибок — путаница k и k². Стороны растут в k раз, площади — в k² раз.</p>`,
+exs:[
+{q:'Треугольники подобны с коэффициентом k = 3. Стороны меньшего: 4, 5, 6. Найдите наибольшую сторону большего треугольника.', a:'18',
+why:'Большая сторона меньшего — 6, значит у большего: 6 · 3 = 18. Ошибка «15» — умножили среднюю сторону, а не наибольшую.'},
+{q:'Площади подобных треугольников равны 25 и 100. Найдите коэффициент подобия (во сколько раз стороны больше).', a:'2',
+why:'Площади относятся как k²: 100/25 = 4 = k², значит k = 2. Ответ «4» — это k², а не сам коэффициент.'},
+{q:'Сторона треугольника равна 14. Найдите длину средней линии, параллельной этой стороне.', a:'7',
+why:'Средняя линия равна половине параллельной стороны: 14 / 2 = 7. Ответ «28» — умножили вместо деления.'},
+{q:'Столб высотой 6 м отбрасывает тень 4 м. Дерево в это же время отбрасывает тень 10 м. Найдите высоту дерева (в метрах).', a:'15',
+why:'Треугольники подобны: высота дерева / высота столба = тень дерева / тень столба. h = 6 · (10/4) = 15. Ошибка «7,5» — перепутали дробь и взяли 10/4 как 4/10.'},
+{q:'Площадь меньшего из подобных треугольников равна 5, коэффициент подобия k = 4. Найдите площадь большего треугольника.', a:'80',
+why:'Площадь умножается на k² = 16: S = 5 · 16 = 80. Ответ «20» — применили k вместо k²: стороны выросли вчетверо, площадь — в шестнадцать.'}
+]
+},
+{
+id:'vec', icon:'vec', name:'Векторы и координаты',
+short:'Расстояния, середина отрезка, скалярное произведение',
+theory:`<p><b>Расстояние между точками</b> A(x₁; y₁) и B(x₂; y₂) — это длина вектора AB, теорема Пифагора в координатах.</p>
+<div class="formula">|AB| = √((x₂ − x₁)² + (y₂ − y₁)²)</div>
+<p><b>Середина отрезка:</b> полусумма координат концов.</p>
+<div class="formula">x = (x₁ + x₂)/2,&nbsp;&nbsp; y = (y₁ + y₂)/2</div>
+<p><b>Скалярное произведение:</b> a·b = x₁x₂ + y₁y₂. Векторы перпендикулярны, когда оно равно нулю.</p>
+<p class="note">Перед вычислением расстояния проверьте знаки: минус в координате при возведении в квадрат исчезает — «минус на минус даёт плюс».</p>`,
+exs:[
+{q:'Найдите расстояние между точками A(1; 2) и B(4; 6).', a:'5',
+why:'|AB| = √((4 − 1)² + (6 − 2)²) = √(9 + 16) = √25 = 5. Ошибка «7» — сложили разности координат, не возводя их в квадрат.'},
+{q:'Найдите координаты середины отрезка с концами A(2; 3) и B(8; 7). Ответ: «x=...,y=...».', a:'x=5,y=5',
+why:'x = (2 + 8)/2 = 5, y = (3 + 7)/2 = 5. Если вышло (6; 10) — вычли разность вместо полусуммы: это длина сторон, а не середина.'},
+{q:'Найдите скалярное произведение векторов a(3; 4) и b(2; 1).', a:'10',
+why:'a·b = 3·2 + 4·1 = 6 + 4 = 10. Ошибка «11» — умножили 3 на 2 неверно или прибавили лишнее. Перепроверяйте каждое произведение.'},
+{q:'Перпендикулярны ли векторы a(2; 3) и b(−6; 4)? Ответьте «yes» или «no».', a:'yes',
+why:'a·b = 2·(−6) + 3·4 = −12 + 12 = 0 — скалярное произведение равно нулю, значит векторы перпендикулярны. Если посчитали −12 − 12, потеряли, что второе произведение равно +12.'},
+{q:'Вектор идёт из точки A(−1; 2) в точку B(3; 5). Найдите его длину. При необходимости округлите до сотых.', a:'5',
+why:'Вектор AB = (3 − (−1); 5 − 2) = (4; 3). Длина: √(16 + 9) = √25 = 5. Ошибка «√7» — вычли координаты без учёта минуса: 3 − 1 = 2 вместо 4.'}
+]
+},
+{
+id:'poly', icon:'poly', name:'Площади и многоугольники',
+short:'Параллелограмм, трапеция, ромб, углы n-угольника',
+theory:`<p>Основные формулы площадей:</p>
+<div class="formula">S = a·h&nbsp;&nbsp;(параллелограмм)</div>
+<div class="formula">S = (a + b)/2 · h&nbsp;&nbsp;(трапеция)</div>
+<div class="formula">S = d₁ · d₂ / 2&nbsp;&nbsp;(ромб — половина произведения диагоналей)</div>
+<p><b>Сумма внутренних углов</b> выпуклого n-угольника.</p>
+<div class="formula">Σ = (n − 2) · 180°</div>
+<p class="note">У правильного n-угольника все углы равны, поэтому каждый угол = Σ / n.</p>`,
+exs:[
+{q:'Основание параллелограмма равно 8, высота к нему равна 5. Найдите площадь.', a:'40',
+why:'S = a · h = 8 · 5 = 40. Если вышло 26 — сложили вместо умножения: высота именно умножается на основание.'},
+{q:'Основания трапеции равны 6 и 10, высота равна 4. Найдите площадь.', a:'32',
+why:'S = (6 + 10)/2 · 4 = 8 · 4 = 32. Ошибка «64» — не поделили сумму оснований на 2. Средняя линия трапеции (8) уже учтена в формуле.'},
+{q:'Диагонали ромба равны 6 и 8. Найдите площадь ромба.', a:'24',
+why:'S = d₁ · d₂ / 2 = 6 · 8 / 2 = 24. Ошибка «48» — забыли поделить на 2. Кстати, этот ромб состоит из четырёх «египетских» треугольников 3-4-5.'},
+{q:'Найдите сумму внутренних углов пятиугольника (в градусах).', a:'540',
+why:'Σ = (n − 2) · 180° = 3 · 180 = 540°. Ошибка «720» — это сумма углов шестиугольника: подставили n = 6 вместо 5.'},
+{q:'Найдите каждый внутренний угол правильного шестиугольника (в градусах).', a:'120',
+why:'Сумма: (6 − 2) · 180 = 720°, делим на 6 равных углов: 720 / 6 = 120°. Ответ «720» — это сумма, а не один угол.'}
+]
+}
+];
+
+/* ===== контрольная работа: 10 заданий по 10 баллов ===== */
+const TEST_QUESTIONS = [
+{q:'Решите: x² − 7x + 12 = 0. Запишите оба корня через запятую (меньший первым).', a:'3,4',
+why:'D = 49 − 48 = 1, x = (7 ± 1)/2 → 3 и 4.'},
+{q:'Найдите дискриминант уравнения 3x² + 5x + 2 = 0.', a:'1',
+why:'D = 25 − 4·3·2 = 25 − 24 = 1.'},
+{q:'Решите: x² − 16 &gt; 0. Ответ запишите как промежуток, например «x&lt;-4 or x&gt;4».', a:'x<-4 or x>4',
+why:'Корни ±4, ветви вверх, «больше нуля» — за пределами корней.'},
+{q:'Решите систему: x + y = 10 и x − y = 2. Ответ: «x=...,y=...».', a:'x=6,y=4',
+why:'Сложим: 2x = 12, x = 6, y = 4.'},
+{q:'Арифметическая прогрессия: a₁ = 7, d = 3. Найдите a₁₅.', a:'49',
+why:'a₁₅ = 7 + 14·3 = 49.'},
+{q:'Геометрическая прогрессия: b₁ = 3, q = 2. Найдите b₆.', a:'96',
+why:'b₆ = 3·2⁵ = 3·32 = 96.'},
+{q:'Найдите абсциссу вершины параболы y = x² − 8x + 3.', a:'4',
+why:'x₀ = 8/2 = 4.'},
+{q:'Катеты прямоугольного треугольника равны 9 и 12. Найдите гипотенузу.', a:'15',
+why:'c² = 81 + 144 = 225, c = 15 (пифагоров треугольник 9-12-15).'},
+{q:'Найдите площадь круга при радиусе 4. Ответ округлите до десятых (π ≈ 3,14).', a:'50.2',
+why:'S = 3,14 · 16 = 50,24 ≈ 50,2.'},
+{q:'Найдите сумму внутренних углов семиугольника (в градусах).', a:'900',
+why:'Σ = (7 − 2)·180° = 900°.'}
+];
+
+/* ===== сохранение и загрузка ===== */
+let done = {}, bestScore = null;
+
+function loadState(){
+try{
+const v = parseInt(localStorage.getItem('tutor9_visits') || '0', 10) + 1;
+localStorage.setItem('tutor9_visits', v);
+document.getElementById('visits').textContent = v;
+const b = localStorage.getItem('tutor9_best');
+if(b !== null){ bestScore = parseInt(b, 10); }
+const saved = localStorage.getItem('tutor9_done');
+if(saved){
+const obj = JSON.parse(saved);
+for(const k in obj){
+if(Array.isArray(obj[k])) done[k] = new Set(obj[k]);
+}
+}
+}catch(e){ /* localStorage недоступен — просто работаем без сохранения */ }
+updateBestLabel();
+}
+function saveState(){
+try{
+const obj = {};
+for(const k in done) obj[k] = Array.from(done[k]);
+localStorage.setItem('tutor9_done', JSON.stringify(obj));
+}catch(e){}
+}
+function updateBestLabel(){
+document.getElementById('best').textContent = (bestScore !== null) ? bestScore + ' б.' : '—';
+}
+function allDone(){
+return TOPICS.every(t => (done[t.id] instanceof Set) && done[t.id].size === t.exs.length);
+}
+
+let current = null;
+
+function norm(s){
+return String(s).toLowerCase().replace(/\s+/g,'')
+.replace(/,/g,',').replace(/−/g,'-');
+}
+function same(user, right){
+const u = norm(user), r = norm(right);
+if(u === r) return true;
+const un = parseFloat(user.replace(',','.')), rn = parseFloat(right.replace(',','.'));
+if(!isNaN(un) && !isNaN(rn) && /^[-.\d,]+$/.test(norm(user))) return Math.abs(un-rn) < 1e-9;
+const us = u.split(',').map(x=>x.trim()).filter(Boolean).sort();
+const rs = r.split(',').map(x=>x.trim()).filter(Boolean).sort();
+if(us.length===rs.length && us.length>1) return us.join(',')===rs.join(',');
+return false;
+}
+
+function showMenu(){
+current = null;
+document.getElementById('lesson').classList.remove('open');
+document.getElementById('test').classList.remove('open');
+const m = document.getElementById('menu');
+const total = TOPICS.reduce((s,t)=>s+t.exs.length,0);
+const solved = TOPICS.reduce((s,t)=>s+((done[t.id] instanceof Set)?done[t.id].size:0),0);
+let html = TOPICS.map((t,i)=>{
+const d = (done[t.id] instanceof Set) ? done[t.id].size : 0;
+const head = t.sec ? `<div class="sec">${t.sec}</div>` : '';
+return head + `<div class="topic" onclick="openLesson(${i})">
+<div class="icon">${ICONS[t.icon]}</div>
+<div><h2>${t.name}</h2><p>${t.short}</p></div>
+<div class="prog">${d}/${t.exs.length} ✓</div>
+</div>`;
+}).join('');
+
+const ready = allDone();
+html += `<div class="sec">Итог</div>
+<div class="topic test ${ready?'':'locked'}" onclick="openTest()">
+<div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z"/></svg></div>
+<div><h2>Контрольная работа</h2>
+<p>${ready ? 'Все темы пройдены — можно писать работу' : `Откроется, когда решите все задания (${solved}/${total})`}</p>
+</div>
+<div class="prog">${ready ? 'открыто' : 'закрыто'}</div>
+</div>`;
+m.innerHTML = html;
+m.style.display='block';
+}
+
+function openLesson(i){
+current = i;
+const t = TOPICS[i];
+document.getElementById('menu').style.display='none';
+document.getElementById('test').classList.remove('open');
+document.getElementById('l-title').textContent = t.name;
+document.getElementById('l-theory').innerHTML = t.theory;
+document.getElementById('l-exs').innerHTML = t.exs.map((e,j)=>`
+<div class="ex">
+<div class="num">Пример ${j+1} из ${t.exs.length}</div>
+<div class="q">${e.q}</div>
+<div class="row">
+<input type="text" id="in-${j}" placeholder="Ваш ответ..." autocomplete="off">
+<button class="check" onclick="check(${i},${j})">Проверить</button>
+</div>
+<div class="fb" id="fb-${j}"></div>
+</div>`).join('');
+document.getElementById('lesson').classList.add('open');
+window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function check(i,j){
+const t = TOPICS[i], e = t.exs[j];
+const inp = document.getElementById('in-'+j);
+const fb = document.getElementById('fb-'+j);
+if(!inp.value.trim()){ fb.className='fb bad'; fb.innerHTML='<b>Пусто</b>Введите хотя бы что-нибудь — даже неверная попытка лучше пустой.'; return; }
+if(same(inp.value, e.a)){
+inp.className='ok'; fb.className='fb ok';
+fb.innerHTML='<b>Верно!</b>'+e.why.split('. Частая')[0];
+if(!(done[t.id] instanceof Set)) done[t.id] = new Set();
+done[t.id].add(j);
+saveState();
+} else {
+inp.className='bad'; fb.className='fb bad';
+fb.innerHTML='<b>Неверно.</b>'+e.why;
+}
+const n = (done[t.id] instanceof Set) ? done[t.id].size : 0;
+document.getElementById('score').textContent = n;
+document.getElementById('bar').style.width = (n/t.exs.length*100)+'%';
+}
+
+/* ===== контрольная работа ===== */
+function openTest(){
+if(!allDone()){
+alert('Контрольная откроется, когда решите все задания во всех темах.');
+return;
+}
+document.getElementById('menu').style.display='none';
+document.getElementById('lesson').classList.remove('open');
+document.getElementById('t-qs').innerHTML = TEST_QUESTIONS.map((e,j)=>`
+<div class="ex">
+<div class="num">Задание ${j+1} — 10 баллов</div>
+<div class="q">${e.q}</div>
+<div class="row">
+<input type="text" id="t-in-${j}" placeholder="Ваш ответ..." autocomplete="off">
+</div>
+</div>`).join('');
+document.getElementById('t-res').innerHTML = '';
+document.getElementById('test').classList.add('open');
+window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function checkTest(){
+let points = 0, rows = '';
+TEST_QUESTIONS.forEach((e,j)=>{
+const inp = document.getElementById('t-in-'+j);
+const ok = inp.value.trim() && same(inp.value, e.a);
+if(ok) points += 10;
+inp.className = ok ? 'ok' : 'bad';
+rows += `<div class="resrow">
+<span class="mk ${ok?'g-ok':'g-bad'}">${ok?'✓ 10':'✗ 0'}</span>
+<span><b>Задание ${j+1}.</b> Правильный ответ: ${e.a}
+<div class="why">${e.why}</div>
+</span>
+</div>`;
+});
+const grade = points >= 90 ? '5' : points >= 70 ? '4' : points >= 50 ? '3' : '2';
+const phrase = points >= 90 ? 'Блестяще! Материал усвоен.' :
+points >= 70 ? 'Хороший результат, но есть что повторить.' :
+points >= 50 ? 'Удовлетворительно — вернитесь к ошибочным темам.' :
+'Стоит пройти темы заново и попробовать ещё раз.';
+if(bestScore === null || points > bestScore){
+bestScore = points;
+try{ localStorage.setItem('tutor9_best', String(points)); }catch(e){}
+updateBestLabel();
+}
+document.getElementById('t-res').innerHTML = `
+<div class="verdict">${points} / 100 баллов<small>Оценка «${grade}». ${phrase}</small></div>
+${rows}`;
+window.scrollTo({top:0, behavior:'smooth'});
+}
+
+loadState();
+showMenu();
+</script>
+</body>
+</html>
